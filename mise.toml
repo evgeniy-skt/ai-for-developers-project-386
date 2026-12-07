@@ -1,0 +1,45 @@
+[settings]
+experimental = true
+
+[tools]
+node = "24.23.0"
+hk = "2.15.0"
+pitchfork = "2.37.0"
+
+[env]
+PORT = "3100"
+
+[tasks.setup]
+run = ["npm ci", "hk install --mise"]
+
+[tasks."dev:api"]
+run = "npm run dev:api"
+
+[tasks."dev:web"]
+run = "npm run dev:web"
+
+[tasks.lint]
+run = "npm run lint"
+
+[tasks.typecheck]
+run = "npm run typecheck"
+
+[tasks.test]
+run = "npm test"
+
+[tasks.build]
+run = "npm run build"
+
+[tasks.check]
+run = [{ task = "lint" }, { task = "typecheck" }, { task = "test" }]
+
+[daemons.api]
+task = "dev:api"
+ready_port = 3100
+
+[daemons.web]
+task = "dev:web"
+ready_port = 5173
+
+[hooks]
+postinstall = { task = "setup" }
