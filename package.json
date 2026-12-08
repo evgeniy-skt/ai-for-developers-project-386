@@ -1,0 +1,19 @@
+{
+  "name": "call-calendar",
+  "private": true,
+  "packageManager": "npm@11.21.3",
+  "workspaces": [
+    "apps/*"
+  ],
+  "scripts": {
+    "dev:api": "npm run start:dev --workspace @calendar/api",
+    "dev:web": "npm run dev --workspace @calendar/web -- --host 127.0.0.1 --port 5173 --strictPort",
+    "build": "npm run build --workspaces --if-present",
+    "lint": "npm run lint --workspaces --if-present",
+    "typecheck": "npm run typecheck --workspaces --if-present",
+    "test": "npm run test:e2e --workspace @calendar/api"
+  },
+  "engines": {
+    "node": "24.23.0"
+  }
+}
