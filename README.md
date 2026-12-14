@@ -5,91 +5,46 @@
 
 Сервис для бронирования календаря. Учебный проект [Хекслета](https://ru.hexlet.io/programs/ai-for-developers).
 
-## Стек
+Стек: React, TypeScript, Vite, shadcn/ui, NestJS, npm workspaces и mise.
 
-- React, TypeScript и Vite для фронтенда;
-- shadcn/ui и Tailwind CSS для интерфейса;
-- NestJS для бэкенда;
-- npm workspaces для монорепозитория;
-- mise для инструментов, задач и фоновых серверов;
-- hk для Git-хуков;
-- Vitest и Supertest для дымового теста;
-- Oxlint для проверки кода.
+## Быстрый старт
 
-## Установка
-
-Нужны Git и [mise](https://mise.jdx.dev/getting-started.html). Остальные инструменты устанавливает mise.
+Нужны Git и [mise](https://mise.jdx.dev/getting-started.html).
 
 ```bash
 git clone https://github.com/evgeniy-skt/ai-for-developers-project-386.git
 cd ai-for-developers-project-386
 mise trust
 mise install
-```
-
-`mise install` устанавливает Node.js, hk и pitchfork. Затем хук `postinstall` запускает `mise run setup`: устанавливает npm-зависимости и подключает Git-хуки.
-
-## Локальный запуск
-
-```bash
 mise daemons start
 ```
+
+`mise install` устанавливает инструменты, npm-зависимости и Git-хуки.
 
 После запуска доступны:
 
 - фронтенд: http://localhost:5173;
-- бэкенд: http://localhost:3100/health.
+- API: http://localhost:3100/health.
 
-Управление серверами:
+Остановить серверы:
 
 ```bash
-mise daemons status
-mise daemons logs api
-mise daemons logs web
-mise daemons restart
 mise daemons stop
 ```
 
-## Проверки
-
-Запустить линтер, проверку TypeScript и дымовой тест одной командой:
+## Проверка проекта
 
 ```bash
 mise run check
 ```
 
-Дымовой тест создаёт NestJS-приложение и проверяет, что `GET /health` возвращает `200 OK` и `{ "status": "ok" }`.
+Команда запускает линтер, проверку TypeScript и дымовой тест API. GitHub Actions использует ту же команду на каждый push.
 
-Отдельные задачи:
+## Документация
 
-```bash
-mise run lint
-mise run typecheck
-mise run test
-mise run build
-```
-
-GitHub Actions запускает `mise run check` на каждый push. По мере разработки новые тесты добавляются в задачу `check`.
-
-## Коммиты
-
-Используем [Conventional Commits](https://www.conventionalcommits.org/ru/):
-
-```text
-feat(api): add booking endpoint
-fix(web): correct calendar rendering
-chore(ci): update checks
-```
-
-Git-хуки через hk запускают линтер перед коммитом, все проверки перед push и проверяют формат сообщения коммита.
-
-## Структура
-
-```text
-apps/
-  api/    NestJS
-  web/    React + Vite
-```
+- [CONTRIBUTING.md](CONTRIBUTING.md) — установка, разработка, команды, тесты и правила коммитов;
+- [AGENTS.md](AGENTS.md) — краткие правила для OpenCode;
+- [apps/api/AGENTS.md](apps/api/AGENTS.md) — правила для NestJS API.
 
 ---
 
