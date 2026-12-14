@@ -24,3 +24,17 @@ See `CONTRIBUTING.md` for full setup, development, and verification commands.
 - Commits must follow Conventional Commits. `hk` runs lint on pre-commit, the full `check` task on pre-push, and commit-message validation on commit-msg.
 - Do not edit, delete, or rename `.github/workflows/hexlet-check.yml`; it is managed by Hexlet. Put project checks in `.github/workflows/ci.yml`.
 - When changing pinned mise tools, update both `mise.toml` and `mise.lock`; the regeneration command is documented in `CONTRIBUTING.md`.
+
+## Agent skills
+
+### Issue tracker
+
+Issues and specs are tracked in GitHub Issues in `evgeniy-skt/ai-for-developers-project-386`; use the `gh` CLI. See `docs/agents/issue-tracker.md`.
+
+### Triage labels
+
+Use the five canonical label strings without renaming. See `docs/agents/triage-labels.md`.
+
+### Domain docs
+
+Use the single-context layout: root `GLOSSARY.md` and `docs/adr/`. See `docs/agents/domain.md`.
