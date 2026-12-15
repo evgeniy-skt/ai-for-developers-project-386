@@ -11,7 +11,7 @@
     "build": "npm run build --workspaces --if-present",
     "lint": "npm run lint --workspaces --if-present",
     "typecheck": "npm run typecheck --workspaces --if-present",
-    "test": "npm run test:e2e --workspace @calendar/api"
+    "test": "npm run test:e2e --workspace @calendar/api && npm run test --workspace @calendar/web"
   },
   "engines": {
     "node": "24.23.0"
