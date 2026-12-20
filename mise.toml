@@ -18,6 +18,9 @@ run = "npm run dev:api"
 [tasks."dev:web"]
 run = "npm run dev:web"
 
+[tasks."dev:owner-prototype"]
+run = "npm run dev --workspace @calendar/web -- --host 127.0.0.1 --port 5175 --strictPort"
+
 [tasks.lint]
 run = "npm run lint"
 
@@ -40,6 +43,10 @@ ready_port = 3100
 [daemons.web]
 task = "dev:web"
 ready_port = 5173
+
+[daemons.owner-prototype]
+task = "dev:owner-prototype"
+ready_port = 5175
 
 [hooks]
 postinstall = { task = "setup" }
