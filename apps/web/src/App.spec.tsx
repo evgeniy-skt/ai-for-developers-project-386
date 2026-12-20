@@ -70,6 +70,28 @@ describe('App', () => {
     expect(screen.getByText('Страница в разработке')).toBeInTheDocument()
   })
 
+  it('keeps the same start on other dates after losing a slot', async () => {
+    const user = userEvent.setup()
+    window.history.replaceState({}, '', '/booking?variant=B')
+    render(<App />)
+    const button = (name: string | RegExp) => screen.getByRole('button', { name })
+    await user.click(button('Конфликт'))
+    await user.click(button(/Консультация/))
+    await user.click(button('09:00'))
+    await user.type(screen.getByLabelText(/Имя/), 'Анна')
+    await user.click(button('Подтвердить запись'))
+    await user.click(button('Выбрать другое время'))
+    expect(screen.queryByRole('button', { name: '09:00' })).toBeNull()
+    await user.click(button(/Вт/))
+    expect(button('09:00')).toBeEnabled()
+    await user.click(button(/Пн/))
+    expect(screen.queryByRole('button', { name: '09:30' })).toBeNull()
+    await user.click(button('10:30'))
+    expect(screen.getByLabelText(/Имя/)).toHaveValue('Анна')
+    await user.click(button('Подтвердить запись'))
+    expect(screen.getByRole('heading', { name: /подтверждена/ })).toBeInTheDocument()
+  })
+
   it('returns from the booking page to the home page', async () => {
     const user = userEvent.setup()
     window.history.replaceState({}, '', '/booking')
