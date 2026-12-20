@@ -38,6 +38,7 @@ const bookings = [
   booking(17, '13:00', 45, 1, 0),
   booking(18, '11:30', 30, 2, 1),
   booking(18, '15:00', 45, 0, 0, moment(17, '16:20')),
+  booking(20, '23:45', 45, 3, 0),
   booking(21, '09:00', 30, 5, 1),
   booking(21, '10:00', 45, 0, 0),
   booking(21, '11:00', 30, 1, 1),
@@ -66,10 +67,12 @@ export interface ViewProps {
 
 export function meetingsFor(tab: Tab, now: number) {
   if (tab === 'Отменённые') {
-    return bookings.filter((m) => m.cancelledAt).sort((a, b) => b.cancelledAt! - a.cancelledAt!)
+    return bookings.filter((m) => m.cancelledAt && m.cancelledAt <= now)
+      .sort((a, b) => b.cancelledAt! - a.cancelledAt!)
   }
 
-  const confirmed = bookings.filter((m) => !m.cancelledAt)
+  const confirmed = bookings.filter((m) => !m.cancelledAt || m.cancelledAt > now)
+    .map((m) => ({ ...m, cancelledAt: undefined }))
   return tab === 'Предстоящие'
     ? confirmed.filter((m) => m.end > now).sort((a, b) => a.start - b.start)
     : confirmed.filter((m) => m.end <= now).sort((a, b) => b.end - a.end)
@@ -82,8 +85,12 @@ const weekday = new Intl.DateTimeFormat('ru', { timeZone: zone, weekday: 'long' 
 
 export const time = clock.format
 export const day = date.format
+export const shortDay = new Intl.DateTimeFormat('ru', { timeZone: zone, day: 'numeric', month: 'short' }).format
 export const duration = (m: Meeting) => (m.end - m.start) / 60_000
-export const interval = (m: Meeting) => `${time(m.start)}–${time(m.end)}`
+export function interval(m: Meeting) {
+  if (day(m.start) !== day(m.end)) return `${shortDay(m.start)} ${time(m.start)} – ${shortDay(m.end)} ${time(m.end)}`
+  return `${time(m.start)}–${time(m.end)}`
+}
 export const ongoing = (m: Meeting, now: number) => !m.cancelledAt && m.start <= now && now < m.end
 
 export function heading(at: number) {

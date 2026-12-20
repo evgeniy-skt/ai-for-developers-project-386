@@ -42,9 +42,11 @@ export function OwnerMeetingsPrototype() {
             Прототип
             <select className="rounded-lg border bg-background p-2 text-sm text-foreground" aria-label="Сценарий прототипа"
               value={scenario} onChange={(event) => setScenario(event.target.value)}>
+              <option value="00:10">00:10 · Через полночь</option>
               <option value="10:15">10:15 · Встреча идёт</option>
               <option value="10:45">10:45 · Встреча закончилась</option>
               <option value="11:00">11:00 · Следующая началась</option>
+              <option value="15:00">15:00 · На сегодня всё</option>
               <option value="empty">Нет встреч</option>
             </select>
           </label>
