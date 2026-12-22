@@ -9,6 +9,14 @@ import {
 import type { Response } from 'express';
 import type { Clock } from './database.js';
 
+// Time-dependent reads must report the same instant used to compute their data.
+export class ApiSnapshot<T> {
+  constructor(
+    readonly serverNow: Date,
+    readonly data: T,
+  ) {}
+}
+
 export class ApiError extends Error {
   constructor(
     readonly status: number,

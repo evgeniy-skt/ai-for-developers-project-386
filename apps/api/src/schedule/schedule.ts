@@ -15,7 +15,7 @@ function formatTime(minutes: number) {
   return `${hour}:${String(minutes % 60).padStart(2, '0')}`;
 }
 
-function minutes(time: string) {
+export function minutes(time: string) {
   const [hour, minute] = time.split(':').map(Number);
   return hour * 60 + minute;
 }

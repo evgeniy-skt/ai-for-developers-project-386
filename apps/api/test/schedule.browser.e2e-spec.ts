@@ -37,6 +37,33 @@ it('reopens the saved week with a break, a day off and new booking settings', as
   expect(await monday.getByLabel('Начало 2').inputValue()).toBe('13:17');
   expect(await monday.getByLabel('Конец 2').inputValue()).toBe('24:00');
   await friday.getByText('Выходной').waitFor();
+
+  await page.getByRole('link', { name: 'Типы событий' }).click();
+  await page.getByLabel('Название').fill('Консультация');
+  await page.getByLabel(/Длительность/).fill('45');
+  await page.getByRole('button', { name: 'Создать тип' }).click();
+  await page
+    .getByRole('listitem')
+    .filter({ hasText: 'Консультация' })
+    .waitFor();
+  await page.getByRole('link', { name: 'Каталог гостя' }).click();
+  await page.getByRole('button', { name: /Консультация/ }).click();
+  const choose = page.getByRole('button', { name: 'Выбрать время' });
+  expect(await choose.isVisible()).toBe(true);
+  await choose.click();
+  expect(await zone.inputValue()).toBe('Europe/Moscow');
+  const time = (name: string) =>
+    page.getByRole('button', { name, exact: true });
+  await time('11:00').waitFor();
+  await time('13:30').waitFor();
+  expect(await time('14:00').count()).toBe(0);
+  await time('15:17').waitFor();
+  await page.getByRole('button', { name: /16 января/ }).click();
+  await page
+    .getByText('На эту дату свободного времени нет. Выберите другой день.')
+    .waitFor();
+  await page.getByRole('button', { name: /19 января/ }).click();
+  await time('15:17').waitFor();
 });
 
 it('keeps the draft beside the latest schedule until the owner saves a manual edit', async () => {

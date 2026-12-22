@@ -6,7 +6,7 @@ import { map } from 'rxjs';
 import { AppModule } from './app.module.js';
 import { AppController } from './app.controller.js';
 import { Clock, Database } from './database.js';
-import { ApiErrorFilter, validation } from './http.js';
+import { ApiErrorFilter, ApiSnapshot, validation } from './http.js';
 import { readSettings } from './settings.js';
 
 export async function createApplication(
@@ -44,7 +44,13 @@ export async function createApplication(
       if (context.getClass() === AppController) return next.handle();
       return next
         .handle()
-        .pipe(map((data) => ({ serverNow: clock.now(), data })));
+        .pipe(
+          map((data) =>
+            data instanceof ApiSnapshot
+              ? data
+              : { serverNow: clock.now(), data },
+          ),
+        );
     },
   });
   return app;

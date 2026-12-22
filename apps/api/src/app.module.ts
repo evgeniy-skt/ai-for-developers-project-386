@@ -4,10 +4,16 @@ import { Clock, Database } from './database.js';
 import { EventTypesController } from './event-types/event-types.controller.js';
 import { ScheduleController } from './schedule/schedule.controller.js';
 import { SETTINGS, type Settings } from './settings.js';
+import { SlotsController } from './slots/slots.controller.js';
 
 @Global()
 @Module({
-  controllers: [AppController, EventTypesController, ScheduleController],
+  controllers: [
+    AppController,
+    EventTypesController,
+    ScheduleController,
+    SlotsController,
+  ],
 })
 export class AppModule {
   static register(settings: Settings, clock: Clock): DynamicModule {

@@ -12,6 +12,7 @@ import { z } from 'zod';
 import { Database } from '../database.js';
 import { ApiError } from '../http.js';
 import { checkOperation, operationFields } from '../operation.js';
+import { publicFields } from './event-type.js';
 
 const createType = z.object({
   ...operationFields,
@@ -34,8 +35,6 @@ const ownerList = z.object({
 });
 const typeId = z.object({ id: z.uuid() });
 
-const publicFields =
-  'id, version, name, description, duration_minutes AS "durationMinutes"';
 const ownerFields = `${publicFields}, created_at AS "createdAt",
   updated_at AS "updatedAt", archived_at AS "archivedAt"`;
 

@@ -44,4 +44,22 @@ it('creates an event type as the owner and selects it in the guest catalog', asy
   expect(await item.getAttribute('aria-pressed')).toBe('true');
   await page.reload();
   await item.waitFor();
+  await item.click();
+  await page.getByRole('button', { name: 'Выбрать время' }).click();
+  const zone = page.getByLabel('Часовой пояс');
+  await zone.selectOption('UTC');
+  await page.getByRole('button', { name: /13 января/ }).click();
+  const slot = page.getByRole('button', { name: '06:30', exact: true });
+  await slot.click();
+  expect(await slot.getAttribute('aria-pressed')).toBe('true');
+  await zone.selectOption('America/Los_Angeles');
+  const local = page.getByRole('button', { name: '22:30', exact: true });
+  expect(await local.getAttribute('aria-pressed')).toBe('true');
+  await page.getByRole('button', { name: 'Ввести контакты' }).click();
+  await page.getByRole('heading', { name: 'Как к вам обращаться?' }).waitFor();
+  await page
+    .getByText(
+      /12 января.*22:30–23:15.*America\/Los_Angeles.*Знакомство.*45 мин/,
+    )
+    .waitFor();
 });
