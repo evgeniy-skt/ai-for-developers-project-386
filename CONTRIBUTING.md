@@ -19,11 +19,35 @@ mise install --locked
 
 Используйте `mise`, а не системный Node.js. Точные версии инструментов находятся в `mise.toml` и `mise.lock`.
 
+Внутри `.worktrees/` mise видит и настройки родительской папки. Из корня рабочей копии используйте `MISE_CEILING_PATHS="${PWD%/*}" mise install --locked`, чтобы установить зависимости только для неё.
+
 ## Локальный запуск
 
-Запустить оба приложения:
+Используйте только вымышленные данные. Любой посетитель может открыть раздел владельца. Для тестов достаточно Docker и Google Chrome. Пропустите локальную настройку и запустите `mise run check`.
+
+Для разработки нужна отдельная PostgreSQL. Пример для новой рабочей папки без `.env` и свободного порта `5432`:
 
 ```bash
+(
+  set -eC
+  umask 077
+  test ! -e .env
+  password=$(openssl rand -hex 32)
+  POSTGRES_PASSWORD="$password" docker run -d --name calendar-postgres \
+    -p 127.0.0.1:5432:5432 -e POSTGRES_PASSWORD postgres:17-alpine
+  cat > .env <<EOF
+DATABASE_URL=postgresql://postgres:${password}@127.0.0.1:5432/postgres
+WEB_ORIGIN=http://127.0.0.1:5173
+OWNER_EMAIL=owner@example.com
+MAIL_MODE=simulator
+EOF
+)
+```
+
+Файл `.env` в корне исключён из Git. После остановки контейнера используйте `docker start calendar-postgres`. Перед первым запуском и после добавления миграций примените SQL из `apps/api/migrations/`:
+
+```bash
+mise exec -- npm run migrate -w @calendar/api
 mise daemons start
 ```
 
@@ -36,8 +60,9 @@ mise daemons start web
 
 Адреса:
 
-- фронтенд: http://localhost:5173;
-- API: http://localhost:3100/health.
+- каталог: http://127.0.0.1:5173/booking;
+- типы событий: http://127.0.0.1:5173/owner/event-types;
+- API: http://127.0.0.1:3100/health.
 
 Управление серверами:
 
@@ -49,7 +74,7 @@ mise daemons restart
 mise daemons stop
 ```
 
-Mise передаёт API переменную `PORT=3100`. При прямом запуске Nest без mise используется порт `3000`, поэтому для разработки используйте daemons.
+Mise передаёт API `PORT=3100`. При запуске сервер проверяет порт, `DATABASE_URL`, `WEB_ORIGIN`, `OWNER_EMAIL` и подключение к календарю. Режим почты по умолчанию — `simulator`.
 
 ## Структура и workspace
 
@@ -81,7 +106,7 @@ mise run build
 
 Сборка не входит в `check` и запускается отдельно.
 
-Корневой `npm test` последовательно запускает API smoke-тест из `apps/api/test/*.e2e-spec.ts` и компонентные тесты фронтенда. Он не запускает production-сборку. Новые наборы тестов подключайте к `mise run check`, чтобы они автоматически попали в CI.
+`mise run test` запускает проверки HTTP и браузера из `apps/api/test/*.e2e-spec.ts`, затем компонентные тесты фронтенда. Vitest запускает временный контейнер `postgres:17-alpine`, создаёт отдельную базу для каждого сценария и применяет миграции. Playwright открывает Chrome с настоящими Vite и Nest на свободных локальных портах. Запуск из разных рабочих папок независим.
 
 Проверка одного workspace:
 
@@ -94,13 +119,14 @@ npm run build --workspace @calendar/web
 Запуск одного API e2e-файла:
 
 ```bash
-npm run test:e2e --workspace @calendar/api -- test/app.e2e-spec.ts
+mise exec -- npm run test:e2e --workspace @calendar/api -- test/app.e2e-spec.ts
+mise exec -- npm run test:e2e --workspace @calendar/api -- test/owner.browser.e2e-spec.ts
 ```
 
 Фильтрация по имени теста:
 
 ```bash
-npm run test:e2e --workspace @calendar/api -- test/app.e2e-spec.ts -t "/health (GET)"
+mise exec -- npm run test:e2e --workspace @calendar/api -- test/app.e2e-spec.ts -t "/health"
 ```
 
 ## Работа с фреймворками

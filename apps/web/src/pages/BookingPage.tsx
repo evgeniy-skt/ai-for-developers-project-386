@@ -1,43 +1,61 @@
-import { ArrowLeft, CalendarClock } from 'lucide-react'
+import { ArrowLeft } from 'lucide-react'
+import { useState } from 'react'
 import { Link } from 'react-router-dom'
+import { EventTypeSummary } from '@/components/EventTypeSummary'
+import { TestDataNotice } from '@/components/TestDataNotice'
+import { Button } from '@/components/ui/button'
 import { buttonVariants } from '@/components/ui/button-variants'
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-} from '@/components/ui/card'
+import { Card, CardContent, CardHeader } from '@/components/ui/card'
+import type { EventType } from '@/lib/api'
+import { useApi } from '@/lib/use-api'
 
 export function BookingPage() {
+  const catalog = useApi<{ items: EventType[] }>('/event-types')
+  const [selected, setSelected] = useState<EventType | null>(null)
+
   return (
-    <main className="flex min-h-svh items-center justify-center bg-primary/5 p-4 sm:p-6">
-      <Card className="w-full max-w-lg shadow-xl shadow-primary/5">
-        <CardHeader className="justify-items-center gap-4 px-6 pt-10 text-center sm:px-10">
-          <div className="rounded-2xl bg-primary/10 p-4 text-primary">
-            <CalendarClock className="size-8" aria-hidden="true" />
-          </div>
-          <div className="space-y-2">
-            <h1 className="font-heading text-2xl font-semibold tracking-tight sm:text-3xl">
-              Бронирование слота
-            </h1>
-            <CardDescription className="text-base">
-              Страница в разработке
-            </CardDescription>
-          </div>
-        </CardHeader>
-        <CardContent className="space-y-8 px-6 pb-10 text-center sm:px-10">
-          <p className="text-muted-foreground">
-            Здесь можно будет выбрать дату и свободный слот.
-          </p>
-          <Link
-            to="/"
-            className={buttonVariants({ size: 'lg', className: 'h-11 px-5' })}
-          >
-            <ArrowLeft data-icon="inline-start" aria-hidden="true" />
-            Вернуться на главную
-          </Link>
-        </CardContent>
-      </Card>
+    <main className="min-h-svh bg-primary/5 px-4 py-6 sm:py-10">
+      <div className="mx-auto max-w-3xl space-y-6">
+        <Link to="/" className={buttonVariants({ variant: 'link' })}>
+          <ArrowLeft data-icon="inline-start" aria-hidden="true" />
+          Вернуться на главную
+        </Link>
+        <h1 className="text-3xl font-semibold tracking-tight">Бронирование слота</h1>
+        <TestDataNotice />
+        <Card className="gap-5 p-2 py-6">
+          <CardHeader>
+            <h2 className="text-xl font-semibold">Тип встречи</h2>
+          </CardHeader>
+          <CardContent>
+            {catalog.failed ? (
+              <div role="alert" className="space-y-3">
+                <p>Не удалось загрузить каталог.</p>
+                <Button onClick={catalog.reload}>Повторить загрузку</Button>
+              </div>
+            ) : !catalog.data ? (
+              <p role="status">Загружаем каталог…</p>
+            ) : !catalog.data.items.length ? (
+              <p role="status">Запись пока недоступна</p>
+            ) : (
+              <div className="grid gap-3">
+                <p className="text-muted-foreground">Выберите один тип встречи.</p>
+                {catalog.data.items.map((item) => (
+                  <Button
+                    key={item.id}
+                    type="button"
+                    variant="outline"
+                    aria-pressed={item.id === selected?.id}
+                    onClick={() => setSelected(item)}
+                    className="h-auto min-w-0 rounded-xl p-4 text-left whitespace-normal aria-pressed:border-primary aria-pressed:bg-primary/5 aria-pressed:ring-2 aria-pressed:ring-primary/20"
+                  >
+                    <EventTypeSummary item={item} />
+                  </Button>
+                ))}
+              </div>
+            )}
+          </CardContent>
+        </Card>
+      </div>
     </main>
   )
 }
