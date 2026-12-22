@@ -1,5 +1,6 @@
 import { RequestMethod } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
+import type { NestExpressApplication } from '@nestjs/platform-express';
 import type { RequestHandler } from 'express';
 import { map } from 'rxjs';
 import { AppModule } from './app.module.js';
@@ -13,10 +14,10 @@ export async function createApplication(
   clock = new Clock(),
 ) {
   const settings = readSettings(env);
-  const app = await NestFactory.create(AppModule.register(settings, clock), {
-    abortOnError: false,
-    logger: false,
-  });
+  const app = await NestFactory.create<NestExpressApplication>(
+    AppModule.register(settings, clock),
+    { abortOnError: false, logger: false },
+  );
   try {
     const result = await app
       .get(Database)
@@ -31,6 +32,8 @@ export async function createApplication(
     next();
   };
   app.use('/api/v1', noStore);
+  // A full week can contain 10,080 separate one-minute intervals.
+  app.useBodyParser('json', { limit: '512kb' });
   app.setGlobalPrefix('api/v1', {
     exclude: [{ path: 'health', method: RequestMethod.GET }],
   });

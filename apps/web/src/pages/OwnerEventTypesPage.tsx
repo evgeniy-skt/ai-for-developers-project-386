@@ -20,9 +20,14 @@ export function OwnerEventTypesPage() {
             <ArrowLeft data-icon="inline-start" aria-hidden="true" />
             Вернуться на главную
           </Link>
-          <Link to="/booking" className={buttonVariants({ variant: 'outline' })}>
-            Каталог гостя
-          </Link>
+          <div className="flex gap-2">
+            <Link to="/owner/schedule" className={buttonVariants({ variant: 'outline' })}>
+              Расписание
+            </Link>
+            <Link to="/booking" className={buttonVariants({ variant: 'outline' })}>
+              Каталог гостя
+            </Link>
+          </div>
         </nav>
         <div>
           <p className="mb-1 text-sm font-medium text-primary">Раздел владельца</p>

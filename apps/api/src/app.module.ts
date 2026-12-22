@@ -2,11 +2,12 @@ import { type DynamicModule, Global, Module } from '@nestjs/common';
 import { AppController } from './app.controller.js';
 import { Clock, Database } from './database.js';
 import { EventTypesController } from './event-types/event-types.controller.js';
+import { ScheduleController } from './schedule/schedule.controller.js';
 import { SETTINGS, type Settings } from './settings.js';
 
 @Global()
 @Module({
-  controllers: [AppController, EventTypesController],
+  controllers: [AppController, EventTypesController, ScheduleController],
 })
 export class AppModule {
   static register(settings: Settings, clock: Clock): DynamicModule {
