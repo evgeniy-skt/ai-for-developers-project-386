@@ -7,6 +7,7 @@ import {
   StandardSchemaValidationPipe,
 } from '@nestjs/common';
 import type { Response } from 'express';
+import { DatabaseError } from 'pg';
 import type { Clock } from './database.js';
 
 // Time-dependent reads must report the same instant used to compute their data.
@@ -37,7 +38,12 @@ export const validation = new StandardSchemaValidationPipe({
       const path = issue.path
         ?.map((part) => (typeof part === 'object' ? part.key : part))
         .join('.');
-      fields[path || 'body'] = 'INVALID_VALUE';
+      fields[path || 'body'] =
+        path === 'guestPhone'
+          ? 'INVALID_PHONE'
+          : path === 'guestEmail'
+            ? 'INVALID_EMAIL'
+            : 'INVALID_VALUE';
     }
     return new ApiError(422, 'VALIDATION_ERROR', { fields });
   },
@@ -45,6 +51,11 @@ export const validation = new StandardSchemaValidationPipe({
 
 function publicError(error: unknown) {
   if (error instanceof ApiError) return error;
+  if (
+    error instanceof DatabaseError &&
+    error.constraint === 'bookings_no_overlap'
+  )
+    return new ApiError(409, 'SLOT_TAKEN');
   if (error instanceof NotFoundException) return new ApiError(404, 'NOT_FOUND');
   if (error instanceof BadRequestException)
     return new ApiError(400, 'BAD_REQUEST');

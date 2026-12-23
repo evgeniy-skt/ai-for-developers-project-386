@@ -1,5 +1,6 @@
 import { type DynamicModule, Global, Module } from '@nestjs/common';
 import { AppController } from './app.controller.js';
+import { BookingsController } from './bookings/bookings.controller.js';
 import { Clock, Database } from './database.js';
 import { EventTypesController } from './event-types/event-types.controller.js';
 import { ScheduleController } from './schedule/schedule.controller.js';
@@ -10,6 +11,7 @@ import { SlotsController } from './slots/slots.controller.js';
 @Module({
   controllers: [
     AppController,
+    BookingsController,
     EventTypesController,
     ScheduleController,
     SlotsController,

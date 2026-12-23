@@ -1,6 +1,8 @@
-import type { SlotSelection } from '@/lib/slots'
+import type { Slot } from '@/lib/slots'
 
-export function SlotSummary({ eventType, slot, timeZone }: SlotSelection & { timeZone: string }) {
+type Props = { eventType: { name: string }; slot: Slot; timeZone: string }
+
+export function SlotSummary({ eventType, slot, timeZone }: Props) {
   const date = new Intl.DateTimeFormat('ru', { dateStyle: 'long', timeZone })
   const time = new Intl.DateTimeFormat('ru', { timeStyle: 'short', timeZone })
   const zone = new Intl.DateTimeFormat('en', { timeZoneName: 'longOffset', timeZone })
@@ -8,6 +10,7 @@ export function SlotSummary({ eventType, slot, timeZone }: SlotSelection & { tim
     .find((part) => part.type === 'timeZoneName')?.value.replace('GMT', 'UTC')
   const start = new Date(slot.startAt)
   const end = new Date(slot.endAt)
+  const durationMinutes = (end.getTime() - start.getTime()) / 60_000
   const startOffset = offset(start)
   const endOffset = offset(end)
   const offsetChanges = startOffset !== endOffset
@@ -18,7 +21,7 @@ export function SlotSummary({ eventType, slot, timeZone }: SlotSelection & { tim
 
   return (
     <p className="leading-6 wrap-anywhere">
-      {date.format(start)}, {startTime}–{endDay}{endTime} · {zoneLabel} · {eventType.name} · {eventType.durationMinutes} мин
+      {date.format(start)}, {startTime}–{endDay}{endTime} · {zoneLabel} · {eventType.name} · {durationMinutes} мин
     </p>
   )
 }

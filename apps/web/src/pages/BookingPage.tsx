@@ -7,9 +7,11 @@ import { Button } from '@/components/ui/button'
 import { buttonVariants } from '@/components/ui/button-variants'
 import { Card, CardContent, CardHeader } from '@/components/ui/card'
 import type { EventType } from '@/lib/api'
+import type { Confirmation } from '@/lib/bookings'
 import type { SlotSelection } from '@/lib/slots'
 import { useApi } from '@/lib/use-api'
-import { SlotSummary } from './booking/SlotSummary'
+import { BookingConfirmation } from './booking/BookingConfirmation'
+import { ContactsStep } from './booking/ContactsStep'
 
 const SlotStep = lazy(() => import('./booking/SlotStep'))
 const steps = ['Тип встречи', 'Дата и время', 'Контакты']
@@ -64,6 +66,7 @@ export function BookingPage() {
   const [unavailable, setUnavailable] = useState(false)
   const [timeZone, setTimeZone] = useState(() => Intl.DateTimeFormat().resolvedOptions().timeZone)
   const [selection, setSelection] = useState<SlotSelection>()
+  const [confirmation, setConfirmation] = useState<Confirmation>()
   const active = selection ? 2 : eventTypeId ? 1 : 0
 
   return (
@@ -75,7 +78,7 @@ export function BookingPage() {
         </Link>
         <h1 className="text-3xl font-semibold tracking-tight">Бронирование слота</h1>
         <TestDataNotice />
-        <ol className="grid grid-cols-3 gap-2" aria-label="Шаги бронирования">
+        {!confirmation && <ol className="grid grid-cols-3 gap-2" aria-label="Шаги бронирования">
           {steps.map((label, index) => (
             <li
               key={label}
@@ -91,22 +94,21 @@ export function BookingPage() {
               {index + 1}. {label}
             </li>
           ))}
-        </ol>
+        </ol>}
         <Card className="gap-5 p-2 py-6">
-          {selection ? (
-            <>
-              <CardHeader className="border-b">
-                <h2 className="text-xl font-semibold">Как к вам обращаться?</h2>
-                <SlotSummary {...selection} timeZone={timeZone} />
-              </CardHeader>
-              <CardContent className="space-y-4">
-                <p>Время выбрано. Запись ещё не создана.</p>
-                <Button variant="ghost" onClick={() => setSelection(undefined)}>
-                  <ArrowLeft data-icon="inline-start" aria-hidden="true" />
-                  Назад
-                </Button>
-              </CardContent>
-            </>
+          {confirmation ? (
+            <BookingConfirmation {...confirmation} timeZone={timeZone} onNew={() => {
+              setConfirmation(undefined)
+              setSelection(undefined)
+              setEventTypeId(undefined)
+            }} />
+          ) : selection ? (
+            <ContactsStep
+              selection={selection}
+              timeZone={timeZone}
+              onBack={() => setSelection(undefined)}
+              onBooked={setConfirmation}
+            />
           ) : eventTypeId ? (
             <Suspense fallback={<CardContent role="status">Загружаем свободное время…</CardContent>}>
               <SlotStep

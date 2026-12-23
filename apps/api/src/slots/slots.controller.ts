@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { Clock, Database } from '../database.js';
 import { readActiveEventType } from '../event-types/event-type.js';
 import { ApiSnapshot } from '../http.js';
+import { freeSlots } from './free-slots.js';
 import { readScheduledSlots } from './scheduled-slots.js';
 
 const slotsQuery = z.object({ eventTypeId: z.uuid() });
@@ -26,6 +27,7 @@ export class SlotsController {
       now,
       eventType.durationMinutes,
     );
-    return new ApiSnapshot(now, { eventType, ...grid });
+    const slots = await freeSlots(this.db.pool, grid.slots);
+    return new ApiSnapshot(now, { eventType, ...grid, slots });
   }
 }
