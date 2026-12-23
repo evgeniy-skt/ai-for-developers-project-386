@@ -34,17 +34,32 @@ const week = z
   .transform((days) => days.sort((a, b) => a.dayOfWeek - b.dayOfWeek));
 
 export type Week = z.infer<typeof week>;
+const date = z.iso.date().refine((value) => !value.startsWith('0000'));
+const exception = z.object({ date, intervals });
+export type ScheduleException = z.infer<typeof exception>;
 
 export const scheduleQuery = z.object({
   month: z.string().regex(/^(?!0000)\d{4}-(0[1-9]|1[0-2])$/),
 });
 
-export const scheduleChange = z.object({
-  ...operationFields,
-  version: z.int().positive(),
-  timeZone: z.string().refine(isTimeZone),
-  minNoticeMinutes: z.int().min(0).max(10080),
-  week,
-  upsertExceptions: z.array(z.never()),
-  deleteDates: z.array(z.never()),
-});
+export const scheduleChange = z
+  .object({
+    ...operationFields,
+    version: z.int().positive(),
+    timeZone: z.string().refine(isTimeZone),
+    minNoticeMinutes: z.int().min(0).max(10080),
+    week,
+    upsertExceptions: z.array(exception),
+    deleteDates: z.array(date),
+  })
+  .superRefine(({ upsertExceptions, deleteDates }, ctx) => {
+    const seen = new Set<string>();
+    function check(value: string, path: (string | number)[]) {
+      if (seen.has(value)) ctx.addIssue({ code: 'custom', path });
+      seen.add(value);
+    }
+    upsertExceptions.forEach(({ date }, i) =>
+      check(date, ['upsertExceptions', i, 'date']),
+    );
+    deleteDates.forEach((value, i) => check(value, ['deleteDates', i]));
+  });

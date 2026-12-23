@@ -5,6 +5,7 @@ import { afterEach, expect, it, vi } from 'vitest'
 import { OwnerSchedulePage } from '../OwnerSchedulePage'
 
 afterEach(() => {
+  vi.useRealTimers()
   vi.unstubAllGlobals()
   cleanup()
 })
@@ -17,6 +18,7 @@ it('explains invalid settings and hours next to the affected fields and keeps th
   }))
   const schedule = { version: 1, timeZone: 'Europe/Moscow', minNoticeMinutes: 60, week }
   const serverNow = '2026-01-12T06:00:00.000Z'
+  vi.setSystemTime(new Date(serverNow))
   vi.stubGlobal('fetch', vi.fn()
     .mockResolvedValueOnce(Response.json({ serverNow, data: { ...schedule, exceptions: [] } }))
     .mockResolvedValueOnce(Response.json({
