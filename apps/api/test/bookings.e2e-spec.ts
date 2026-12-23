@@ -1,12 +1,16 @@
 import { randomUUID } from 'node:crypto';
 import { startApi } from './support/api.js';
-import { book, createType, initialSlot } from './support/bookings.js';
+import {
+  book,
+  createType,
+  initialSlot,
+  managementKey,
+} from './support/bookings.js';
 
-it('rechecks a date override added after the guest chose a time', async () => {
-  const api = await startApi();
-  const eventTypeId = await createType(api);
-  const grid = await api.http.get('/api/v1/slots').query({ eventTypeId });
-  expect(grid.body.data.slots[0]).toEqual(initialSlot);
+async function overrideHours(
+  api: Awaited<ReturnType<typeof startApi>>,
+  intervals: { start: string; end: string }[],
+) {
   const schedule = await api.http.get('/api/v1/owner/schedule?month=2026-01');
   const { version, week, timeZone, minNoticeMinutes } = schedule.body.data;
   await api.http
@@ -19,15 +23,50 @@ it('rechecks a date override added after the guest chose a time', async () => {
       week,
       timeZone,
       minNoticeMinutes,
-      upsertExceptions: [
-        {
-          date: '2026-01-12',
-          intervals: [{ start: '10:15', end: '11:15' }],
-        },
-      ],
+      upsertExceptions: [{ date: '2026-01-12', intervals }],
       deleteDates: [],
     })
     .expect(200);
+}
+
+it('keeps a confirmed meeting but blocks new bookings when its date becomes a day off', async () => {
+  const api = await startApi();
+  const eventTypeId = await createType(api);
+  const created = await book(api, eventTypeId).expect(201);
+  const key = managementKey(created.body.data.managementUrl);
+  const adjacent = {
+    startAt: initialSlot.endAt,
+    endAt: '2026-01-12T09:00:00.000Z',
+  };
+  const slots = async () => {
+    const { body } = await api.http
+      .get('/api/v1/slots')
+      .query({ eventTypeId })
+      .expect(200);
+    return body.data.slots;
+  };
+  expect(await slots()).toContainEqual(adjacent);
+  await overrideHours(api, []);
+  expect(await slots()).not.toContainEqual(adjacent);
+  const rejected = await book(api, eventTypeId, adjacent);
+  expect(rejected.status).toBe(409);
+  expect(rejected.body.error.code).toBe('SLOT_UNAVAILABLE');
+  const { body } = await api.http
+    .get('/api/v1/guest/booking')
+    .set('Authorization', `Bearer ${key}`)
+    .expect(200);
+  expect(body.data.id).toBe(created.body.data.booking.id);
+  expect(body.data.status).toBe('confirmed');
+  expect(body.data.startAt).toBe(initialSlot.startAt);
+  expect(body.data.endAt).toBe(initialSlot.endAt);
+});
+
+it('rechecks a date override added after the guest chose a time', async () => {
+  const api = await startApi();
+  const eventTypeId = await createType(api);
+  const grid = await api.http.get('/api/v1/slots').query({ eventTypeId });
+  expect(grid.body.data.slots[0]).toEqual(initialSlot);
+  await overrideHours(api, [{ start: '10:15', end: '11:15' }]);
   const stale = await book(api, eventTypeId);
   expect(stale.status).toBe(409);
   expect(stale.body.error.code).toBe('SLOT_UNAVAILABLE');
