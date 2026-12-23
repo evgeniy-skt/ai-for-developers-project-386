@@ -9,22 +9,22 @@
 
 ## Быстрый старт
 
-Нужны Git и [mise](https://mise.jdx.dev/getting-started.html).
+Нужны Git, [mise](https://mise.jdx.dev/getting-started.html), Docker и Google Chrome.
 
 ```bash
 git clone https://github.com/evgeniy-skt/ai-for-developers-project-386.git
 cd ai-for-developers-project-386
 mise trust
 mise install
-mise daemons start
+mise run check
 ```
 
 `mise install` устанавливает инструменты, npm-зависимости и Git-хуки.
 
-После запуска доступны:
+Для запуска приложений [подготовьте PostgreSQL и `.env`](CONTRIBUTING.md#локальный-запуск), примените миграции и запустите `mise daemons start`. Доступ к разделу владельца открыт всем посетителям. Используйте только тестовые данные.
 
-- фронтенд: http://localhost:5173;
-- API: http://localhost:3100/health.
+- фронтенд: http://127.0.0.1:5173;
+- API: http://127.0.0.1:3100/health.
 
 Остановить серверы:
 
@@ -38,7 +38,7 @@ mise daemons stop
 mise run check
 ```
 
-Команда запускает линтер, проверку TypeScript и дымовой тест API. GitHub Actions использует ту же команду на каждый push.
+Команда запускает линтер, проверку TypeScript, тесты API с PostgreSQL, браузерный сценарий и тесты React. GitHub Actions использует ту же команду на каждый push.
 
 ## Документация
 

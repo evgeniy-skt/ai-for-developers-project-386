@@ -1,10 +1,18 @@
 import { cleanup, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import App from './App'
 
 describe('App', () => {
+  beforeEach(() => {
+    vi.stubGlobal('fetch', vi.fn(async () => Response.json({
+      serverNow: '2026-01-12T06:00:00.000Z',
+      data: { items: [] },
+    })))
+  })
+
   afterEach(() => {
+    vi.unstubAllGlobals()
     vi.restoreAllMocks()
     cleanup()
     window.history.replaceState({}, '', '/')
@@ -57,7 +65,7 @@ describe('App', () => {
     expect(window.location.pathname).toBe('/booking')
   })
 
-  it('opens the booking page by its direct URL', () => {
+  it('opens the catalog by direct URL and explains when booking is unavailable', async () => {
     window.history.replaceState({}, '', '/booking')
     render(<App />)
 
@@ -67,7 +75,31 @@ describe('App', () => {
         name: 'Бронирование слота',
       }),
     ).toBeInTheDocument()
-    expect(screen.getByText('Страница в разработке')).toBeInTheDocument()
+    expect(await screen.findByText('Запись пока недоступна')).toBeInTheDocument()
+    expect(screen.getByText(/Все участники видят контакты/)).toBeInTheDocument()
+  })
+
+  it('lets the guest retry a failed read and select only one type, including duplicate names', async () => {
+    const user = userEvent.setup()
+    vi.mocked(fetch)
+      .mockResolvedValueOnce(new Response(null, { status: 503 }))
+      .mockResolvedValueOnce(Response.json({
+        serverNow: '2026-01-12T06:00:00.000Z',
+        data: { items: [
+          { id: crypto.randomUUID(), name: 'Знакомство', description: 'Вопросы', version: 1, durationMinutes: 45 },
+          { id: crypto.randomUUID(), name: 'Знакомство', description: '', version: 1, durationMinutes: 60 },
+        ] },
+      }))
+    window.history.replaceState({}, '', '/booking')
+    render(<App />)
+    await user.click(await screen.findByRole('button', { name: 'Повторить загрузку' }))
+    const first = await screen.findByRole('button', { name: /Знакомство.*Вопросы.*45 мин/ })
+    const second = screen.getByRole('button', { name: /Знакомство.*60 мин/ })
+    await user.click(first)
+    expect(first).toHaveAttribute('aria-pressed', 'true')
+    await user.click(second)
+    expect(first).toHaveAttribute('aria-pressed', 'false')
+    expect(second).toHaveAttribute('aria-pressed', 'true')
   })
 
   it('returns from the booking page to the home page', async () => {
@@ -99,5 +131,12 @@ describe('App', () => {
       }),
     ).toBeInTheDocument()
     expect(window.location.pathname).toBe('/')
+  })
+
+  it('lets the owner open an empty event type form without signing in', async () => {
+    window.history.replaceState({}, '', '/owner/event-types')
+    render(<App />)
+    expect(await screen.findByRole('spinbutton', { name: /Длительность/ })).toHaveValue(null)
+    expect(await screen.findByText(/Создайте первый тип/)).toBeInTheDocument()
   })
 })

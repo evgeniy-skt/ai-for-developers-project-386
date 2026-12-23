@@ -27,6 +27,8 @@ A route handler can return a web `Response`, a `ReadableStream` or an async gene
 
 Nest's packages are ESM only, and this project is ESM too: relative imports end in `.js`, `__dirname` doesn't exist (use `import.meta.dirname`), and tests run on Vitest, so mocks are `vi.fn()`, not `jest.fn()`.
 
-In this project, `src/main.ts` creates the app and listens on `PORT` (3000 by default), `src/app.module.ts` is the root module that imports the others, and `AppController` exposes the health endpoint. Unit tests sit beside the code as `*.spec.ts` and the e2e test is in `test/`; Vitest runs them (`npm test`, `npm run test:e2e`).
+`src/main.ts` loads the root `.env`. Both tests and local development use `createApplication` in `src/application.ts`. Controllers return data directly. Nest adds `/api/v1` and `{serverNow, data}` except for `GET /health`. Use `ApiError` for public errors. Never include request values in error messages.
+
+Register features in `src/app.module.ts`. Use explicit `@Inject(Database)`, `@Inject(Clock)` and `@Inject(SETTINGS)` so Vitest can resolve dependencies without emitted metadata. Use `db.pool` for reads. `db.write(async (client, now) => …)` takes the calendar lock before sampling time. Use that client for every write in the transaction. See root `AGENTS.md` for test and migration commands.
 
 When a task says how to test, follow it. When it says nothing, cover the behaviour you change with focused tests rather than adding broad e2e suites.

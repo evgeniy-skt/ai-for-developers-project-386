@@ -54,15 +54,20 @@ export function HomePage() {
             </span>
             <span className="text-sm sm:text-base">Календарь звонков</span>
           </Link>
-          <Link
-            to="/booking"
-            className={buttonVariants({
-              variant: 'outline',
-              className: 'hidden sm:inline-flex',
-            })}
-          >
-            Забронировать слот
-          </Link>
+          <nav className="flex items-center gap-2">
+            <Link to="/owner/event-types" className={buttonVariants({ variant: 'ghost' })}>
+              Раздел владельца
+            </Link>
+            <Link
+              to="/booking"
+              className={buttonVariants({
+                variant: 'outline',
+                className: 'hidden sm:inline-flex',
+              })}
+            >
+              Забронировать слот
+            </Link>
+          </nav>
         </div>
       </header>
 

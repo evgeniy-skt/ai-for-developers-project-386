@@ -1,43 +1,137 @@
-import { ArrowLeft, CalendarClock } from 'lucide-react'
+import { ArrowLeft, ArrowRight } from 'lucide-react'
+import { lazy, Suspense, useState } from 'react'
 import { Link } from 'react-router-dom'
+import { EventTypeSummary } from '@/components/EventTypeSummary'
+import { TestDataNotice } from '@/components/TestDataNotice'
+import { Button } from '@/components/ui/button'
 import { buttonVariants } from '@/components/ui/button-variants'
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-} from '@/components/ui/card'
+import { Card, CardContent, CardHeader } from '@/components/ui/card'
+import type { EventType } from '@/lib/api'
+import type { SlotSelection } from '@/lib/slots'
+import { useApi } from '@/lib/use-api'
+import { SlotSummary } from './booking/SlotSummary'
+
+const SlotStep = lazy(() => import('./booking/SlotStep'))
+const steps = ['Тип встречи', 'Дата и время', 'Контакты']
+
+function Catalog({ onChoose }: { onChoose: (id: string) => void }) {
+  const catalog = useApi<{ items: EventType[] }>('/event-types')
+  const [selected, setSelected] = useState<EventType | null>(null)
+
+  return (
+    <>
+      <CardHeader className="border-b">
+        <h2 className="text-xl font-semibold">Что хотите обсудить?</h2>
+        <p className="text-muted-foreground">Выберите один тип встречи.</p>
+      </CardHeader>
+      <CardContent>
+        {catalog.failed ? (
+          <div role="alert" className="space-y-3">
+            <p>Не удалось загрузить каталог.</p>
+            <Button onClick={catalog.reload}>Повторить загрузку</Button>
+          </div>
+        ) : !catalog.data ? (
+          <p role="status">Загружаем каталог…</p>
+        ) : !catalog.data.items.length ? (
+          <p role="status">Запись пока недоступна</p>
+        ) : (
+          <div className="grid gap-3">
+            {catalog.data.items.map((item) => (
+              <Button
+                key={item.id}
+                type="button"
+                variant="outline"
+                aria-pressed={item.id === selected?.id}
+                onClick={() => setSelected(item)}
+                className="h-auto min-w-0 rounded-xl p-4 text-left whitespace-normal aria-pressed:border-primary aria-pressed:bg-primary/5 aria-pressed:ring-2 aria-pressed:ring-primary/20"
+              >
+                <EventTypeSummary item={item} />
+              </Button>
+            ))}
+            <Button size="lg" className="mt-2 justify-self-end" disabled={!selected} onClick={() => selected && onChoose(selected.id)}>
+              Выбрать время
+              <ArrowRight data-icon="inline-end" aria-hidden="true" />
+            </Button>
+          </div>
+        )}
+      </CardContent>
+    </>
+  )
+}
 
 export function BookingPage() {
+  const [eventTypeId, setEventTypeId] = useState<string>()
+  const [unavailable, setUnavailable] = useState(false)
+  const [timeZone, setTimeZone] = useState(() => Intl.DateTimeFormat().resolvedOptions().timeZone)
+  const [selection, setSelection] = useState<SlotSelection>()
+  const active = selection ? 2 : eventTypeId ? 1 : 0
+
   return (
-    <main className="flex min-h-svh items-center justify-center bg-primary/5 p-4 sm:p-6">
-      <Card className="w-full max-w-lg shadow-xl shadow-primary/5">
-        <CardHeader className="justify-items-center gap-4 px-6 pt-10 text-center sm:px-10">
-          <div className="rounded-2xl bg-primary/10 p-4 text-primary">
-            <CalendarClock className="size-8" aria-hidden="true" />
-          </div>
-          <div className="space-y-2">
-            <h1 className="font-heading text-2xl font-semibold tracking-tight sm:text-3xl">
-              Бронирование слота
-            </h1>
-            <CardDescription className="text-base">
-              Страница в разработке
-            </CardDescription>
-          </div>
-        </CardHeader>
-        <CardContent className="space-y-8 px-6 pb-10 text-center sm:px-10">
-          <p className="text-muted-foreground">
-            Здесь можно будет выбрать дату и свободный слот.
-          </p>
-          <Link
-            to="/"
-            className={buttonVariants({ size: 'lg', className: 'h-11 px-5' })}
-          >
-            <ArrowLeft data-icon="inline-start" aria-hidden="true" />
-            Вернуться на главную
-          </Link>
-        </CardContent>
-      </Card>
+    <main className="min-h-svh bg-primary/5 px-4 py-6 sm:py-10">
+      <div className="mx-auto max-w-3xl space-y-6">
+        <Link to="/" className={buttonVariants({ variant: 'link' })}>
+          <ArrowLeft data-icon="inline-start" aria-hidden="true" />
+          Вернуться на главную
+        </Link>
+        <h1 className="text-3xl font-semibold tracking-tight">Бронирование слота</h1>
+        <TestDataNotice />
+        <ol className="grid grid-cols-3 gap-2" aria-label="Шаги бронирования">
+          {steps.map((label, index) => (
+            <li
+              key={label}
+              aria-current={index === active ? 'step' : undefined}
+              className={`rounded-lg border px-2 py-3 text-center text-xs sm:text-sm ${
+                index === active
+                  ? 'border-primary bg-primary/10 font-medium text-primary'
+                  : index < active
+                    ? 'border-primary/20 bg-primary/5 text-primary'
+                    : 'bg-background text-muted-foreground'
+              }`}
+            >
+              {index + 1}. {label}
+            </li>
+          ))}
+        </ol>
+        <Card className="gap-5 p-2 py-6">
+          {selection ? (
+            <>
+              <CardHeader className="border-b">
+                <h2 className="text-xl font-semibold">Как к вам обращаться?</h2>
+                <SlotSummary {...selection} timeZone={timeZone} />
+              </CardHeader>
+              <CardContent className="space-y-4">
+                <p>Время выбрано. Запись ещё не создана.</p>
+                <Button variant="ghost" onClick={() => setSelection(undefined)}>
+                  <ArrowLeft data-icon="inline-start" aria-hidden="true" />
+                  Назад
+                </Button>
+              </CardContent>
+            </>
+          ) : eventTypeId ? (
+            <Suspense fallback={<CardContent role="status">Загружаем свободное время…</CardContent>}>
+              <SlotStep
+                eventTypeId={eventTypeId}
+                timeZone={timeZone}
+                onTimeZoneChange={setTimeZone}
+                onBack={() => setEventTypeId(undefined)}
+                onUnavailable={() => {
+                  setUnavailable(true)
+                  setEventTypeId(undefined)
+                }}
+                onChoose={setSelection}
+              />
+            </Suspense>
+          ) : (
+            <>
+              {unavailable && <CardContent role="alert">Выбранный тип встречи больше недоступен.</CardContent>}
+              <Catalog onChoose={(id) => {
+                setUnavailable(false)
+                setEventTypeId(id)
+              }} />
+            </>
+          )}
+        </Card>
+      </div>
     </main>
   )
 }

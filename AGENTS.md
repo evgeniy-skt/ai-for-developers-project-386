@@ -6,12 +6,15 @@ See `CONTRIBUTING.md` for full setup, development, and verification commands.
 
 - Use `mise`, not the system Node.js. `mise install` also installs npm dependencies and Git hooks through `postinstall`.
 - `mise run check` is the canonical verification command: `lint -> typecheck -> test`. GitHub Actions runs the same command on every push. `mise run build` is separate and is not part of `check`.
-- Root `npm test` runs only the API e2e smoke test in `apps/api/test/*.e2e-spec.ts`; it does not run web tests or production builds. Wire future test suites into `mise run check` instead of adding separate CI commands.
+- From a new worktree root: `mise trust`, `MISE_CEILING_PATHS="${PWD%/*}" mise install --locked`, then `mise run check`. The ceiling keeps mise from running the parent checkout's install hook. Start Docker and install Google Chrome first. Tests need no `.env`, running daemons or existing database.
+- `mise run test` runs API and browser tests in `apps/api/test/*.e2e-spec.ts`, then web component tests. Focus with `mise exec -- npm run test:e2e -w @calendar/api -- test/owner.browser.e2e-spec.ts` or `mise exec -- npm test -w @calendar/web -- src/App.spec.tsx`.
+- Inside a Vitest test use `await startApi(isoUtc)` from `apps/api/test/support/api.ts` or `await startBrowser(isoUtc)` from `support/browser.ts`. Each gets a migrated PostgreSQL database and free loopback ports. Use `api.http`, `api.db`, `api.setTime(isoUtc)`, `api.restart()` and Playwright's `page.clock`. Cleanup is automatic. Keep test keys, URLs and request bodies out of logs and assertion diffs.
 - Run npm installs from the repository root so there is only one `package-lock.json`.
 
 ## Local development
 
-- Start services through mise daemons. The API port is `3100`, and the web port is `5173`; running Nest directly without mise falls back to `3000`.
+- For local development configure the root `.env` per `CONTRIBUTING.md`. Run `mise exec -- npm run migrate -w @calendar/api` before `mise daemons start`. Add new SQL files under `apps/api/migrations/` in lexical order, e.g. `025-week.sql`. Never edit applied migrations.
+- API and web bind to `127.0.0.1` on ports `3100` and `5173`. Vite proxies `/api/v1` to Nest. Use only fictional data.
 - Use `mise daemons status` and `mise daemons logs api` / `mise daemons logs web` to inspect running services.
 
 ## Codebase specifics
