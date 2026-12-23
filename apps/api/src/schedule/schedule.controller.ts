@@ -1,4 +1,5 @@
 import { isDeepStrictEqual } from 'node:util';
+import { Temporal } from '@js-temporal/polyfill';
 import {
   Body,
   Controller,
@@ -12,7 +13,7 @@ import type { z } from 'zod';
 import { Database } from '../database.js';
 import { ApiError } from '../http.js';
 import { checkOperation } from '../operation.js';
-import { readSchedule, replaceWeek } from './schedule.js';
+import { insertExceptions, readSchedule, replaceWeek } from './schedule.js';
 import { scheduleChange, scheduleQuery } from './schedule.schema.js';
 
 @Controller('owner/schedule')
@@ -21,9 +22,13 @@ export class ScheduleController {
 
   @Get()
   async getSchedule(
-    @Query({ schema: scheduleQuery }) _query: z.infer<typeof scheduleQuery>,
+    @Query({ schema: scheduleQuery }) query: z.infer<typeof scheduleQuery>,
   ) {
-    return { ...(await readSchedule(this.db.pool)), exceptions: [] };
+    const month = Temporal.PlainYearMonth.from(query.month);
+    const dates = Array.from({ length: month.daysInMonth }, (_, i) =>
+      month.toPlainDate({ day: i + 1 }).toString(),
+    );
+    return readSchedule(this.db.pool, dates);
   }
 
   @Patch()
@@ -33,13 +38,21 @@ export class ScheduleController {
   ) {
     return this.db.write(async (client, now) => {
       checkOperation(body.firstSentAt, key, now);
-      const current = await readSchedule(client);
+      const {
+        timeZone,
+        minNoticeMinutes,
+        week,
+        upsertExceptions,
+        deleteDates,
+      } = body;
+      const dates = [
+        ...upsertExceptions.map(({ date }) => date),
+        ...deleteDates,
+      ];
+      const current = await readSchedule(client, dates);
       if (current.version !== body.version) {
-        throw new ApiError(409, 'VERSION_CONFLICT', {
-          current: { ...current, exceptions: [] },
-        });
+        throw new ApiError(409, 'VERSION_CONFLICT', { current });
       }
-      const { timeZone, minNoticeMinutes, week } = body;
       const zoneChanged = timeZone !== current.timeZone;
       if (zoneChanged) {
         // Intl also resolves abbreviations like PST that are absent from tzdata.
@@ -54,7 +67,16 @@ export class ScheduleController {
         }
       }
       const weekChanged = !isDeepStrictEqual(week, current.week);
+      const previous = new Map(
+        current.exceptions.map((item) => [item.date, item]),
+      );
+      const replacements = upsertExceptions.filter(
+        (item) => !isDeepStrictEqual(previous.get(item.date), item),
+      );
+      const removals = deleteDates.filter((date) => previous.has(date));
       const changed =
+        replacements.length > 0 ||
+        removals.length > 0 ||
         weekChanged ||
         zoneChanged ||
         minNoticeMinutes !== current.minNoticeMinutes;
@@ -66,14 +88,21 @@ export class ScheduleController {
           [timeZone, minNoticeMinutes],
         );
         if (weekChanged) await replaceWeek(client, week);
+        if (replacements.length || removals.length) {
+          await client.query(
+            'DELETE FROM schedule_exceptions WHERE local_date = ANY($1::date[])',
+            [[...removals, ...replacements.map(({ date }) => date)]],
+          );
+          if (replacements.length) await insertExceptions(client, replacements);
+        }
       }
       return {
         version: changed ? current.version + 1 : current.version,
         timeZone,
         minNoticeMinutes,
         week,
-        upsertExceptions: [],
-        deleteDates: [],
+        upsertExceptions,
+        deleteDates,
       };
     });
   }

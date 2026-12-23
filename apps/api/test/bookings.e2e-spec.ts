@@ -1,5 +1,42 @@
+import { randomUUID } from 'node:crypto';
 import { startApi } from './support/api.js';
 import { book, createType, initialSlot } from './support/bookings.js';
+
+it('rechecks a date override added after the guest chose a time', async () => {
+  const api = await startApi();
+  const eventTypeId = await createType(api);
+  const grid = await api.http.get('/api/v1/slots').query({ eventTypeId });
+  expect(grid.body.data.slots[0]).toEqual(initialSlot);
+  const schedule = await api.http.get('/api/v1/owner/schedule?month=2026-01');
+  const { version, week, timeZone, minNoticeMinutes } = schedule.body.data;
+  await api.http
+    .patch('/api/v1/owner/schedule')
+    .set('X-Operation-Key', randomUUID())
+    .send({
+      operationId: randomUUID(),
+      firstSentAt: api.now,
+      version,
+      week,
+      timeZone,
+      minNoticeMinutes,
+      upsertExceptions: [
+        {
+          date: '2026-01-12',
+          intervals: [{ start: '10:15', end: '11:15' }],
+        },
+      ],
+      deleteDates: [],
+    })
+    .expect(200);
+  const stale = await book(api, eventTypeId);
+  expect(stale.status).toBe(409);
+  expect(stale.body.error.code).toBe('SLOT_UNAVAILABLE');
+  const valid = await book(api, eventTypeId, {
+    startAt: '2026-01-12T07:15:00Z',
+    endAt: '2026-01-12T08:15:00Z',
+  });
+  expect(valid.status).toBe(201);
+});
 
 it('rechecks the window, grid, closing time and current terms before confirming', async () => {
   const api = await startApi();
